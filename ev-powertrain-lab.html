@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ห้องปฏิบัติการระบบขับเคลื่อนยานยนต์ไฟฟ้า</title>
+<style>
+:root{color-scheme:light;--bg:#f3f7fc;--pn:#fff;--ln:#cbd8ea;--tx:#10233f;--mu:#4d6386;--dc:#e56a00;--ac:#0072ce;--me:#0a9750;--rg:#b07d00}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.6 "Segoe UI",Tahoma,sans-serif;padding:12px;max-width:1100px;margin:auto}
+h1{font-size:1.35rem;margin:4px 0}h2{font-size:1rem;margin:0 0 8px;color:var(--ac)}
+section{background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:12px;margin:10px 0}
+button{font:inherit;background:#eef4fc;color:var(--tx);border:1px solid var(--ln);border-radius:6px;padding:8px 12px;cursor:pointer}
+button:hover,button.on{border-color:var(--ac);background:#d6e9ff}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.g{border-left:3px solid var(--ac);background:#f5f9ff;padding:6px 10px;color:var(--mu);font-size:.85rem}
+.g b{display:block;font-size:1.4rem;color:var(--tx);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--me)}
+.scroll{overflow-x:auto}svg{width:100%;display:block}#flow{min-width:720px}
+svg text{fill:var(--tx);font-size:13px;text-anchor:middle}
+.dev{cursor:pointer}.dev:hover .box,.dev:focus .box{stroke:var(--ac);stroke-width:3}
+.box{fill:#f2f7fe;stroke:#34496b;stroke-width:1.5}
+svg,canvas{background:#fbfdff linear-gradient(#dfe8f5 1px,transparent 1px) 0 0/20px 20px;border:1px solid var(--ln)}canvas{background-image:linear-gradient(#dfe8f5 1px,transparent 1px),linear-gradient(90deg,#dfe8f5 1px,transparent 1px);background-size:30px 30px}
+.wire{fill:none;stroke-width:4;stroke-dasharray:10 8;opacity:.2}
+#warn{color:var(--rg);min-height:1.6em;font-weight:600}
+dialog{max-height:85vh;overflow:auto;background:var(--pn);color:var(--tx);border:1px solid var(--ac);border-radius:10px;max-width:520px;width:92%}
+dialog h3{margin:0;color:var(--me)}dt{color:var(--ac);font-weight:600;margin-top:8px}dd{margin:0}
+</style>
+</head>
+<body>
+<h1>ห้องปฏิบัติการระบบขับเคลื่อนยานยนต์ไฟฟ้า</h1>
+<div class="row">
+<button id="m1">โหมด 1: DRIVE</button><button id="m2">โหมด 2: REGENERATIVE BRAKING</button><button id="m3">โหมด 3: SYSTEM OFF</button>
+</div>
+<div id="warn" role="status"></div>
+
+<section><h2>การไหลของพลังงาน (แตะอุปกรณ์เพื่อเรียนรู้)</h2>
+<div class="scroll"><svg id="flow" viewBox="0 0 960 250">
+<path class="wire" d="M130 115H180"/>
+<path class="wire" d="M290 90H340"/><path class="wire" d="M290 115H340"/><path class="wire" d="M290 140H340"/>
+<path class="wire" d="M500 115H540"/><path class="wire" d="M680 115H740"/><path class="wire" d="M800 115H850"/>
+<g class="dev" data-d="bat" tabindex="0"><rect class="box" x="10" y="50" width="120" height="130" rx="8"/><rect id="socbar" x="25" width="90" fill="var(--me)" opacity=".5"/><text id="soctxt" x="70" y="120"></text><text x="70" y="205">Battery Pack</text></g>
+<g class="dev" data-d="inv" tabindex="0"><rect class="box" x="180" y="50" width="110" height="130" rx="8"/><text x="215" y="120">DC→AC</text><text x="270" y="94">U</text><text x="270" y="120">V</text><text x="270" y="145">W</text><circle id="led" cx="200" cy="68" r="7"/><text x="235" y="205">Inverter</text></g>
+<g class="dev" data-d="mot" tabindex="0"><circle class="box" cx="420" cy="115" r="80"/><circle cx="420" cy="115" r="68" fill="none" stroke="#51688c" stroke-width="18"/><g id="coils"></g>
+<g id="rotor"><circle cx="420" cy="115" r="38" fill="#33476b"/><path d="M394 89A37 37 0 01446 89L420 115Z" fill="#e2554f"/><path d="M446 141A37 37 0 01394 141L420 115Z" fill="#4f7de2"/><circle cx="420" cy="115" r="10" fill="#40587c"/><path d="M420 115V105" stroke="#000" stroke-width="3"/></g>
+<text x="420" y="215">Motor: Stator / Rotor / ขดลวด U V W / เพลา</text></g>
+<g class="dev" data-d="gear" tabindex="0"><rect class="box" x="540" y="35" width="140" height="160" rx="8"/><path id="g1" fill="#8fa6c8"/><path id="g2" fill="#5f789f"/><text x="610" y="215">เฟืองทด 9:1 (2 ขั้น)</text></g>
+<g class="dev" data-d="shaft" tabindex="0"><rect class="box" x="710" y="100" width="100" height="30" rx="4"/><path id="stripe" d="M714 115H806" stroke="#40587c" stroke-width="14" stroke-dasharray="6 12"/><text x="760" y="160">Drive Shaft</text></g>
+<g class="dev" data-d="whl" tabindex="0"><g id="wheel"><circle class="box" cx="900" cy="115" r="48" stroke-width="12"/><path d="M900 73V157M858 115H942M870 85L930 145M930 85L870 145" stroke="#40587c" stroke-width="3"/></g><text x="900" y="190">Wheels</text></g>
+</svg></div>
+<div class="row" style="font-size:.85rem"><span style="color:var(--dc)">■ DC</span><span style="color:var(--ac)">■ AC 3 เฟส</span><span style="color:var(--me)">■ กลจากมอเตอร์</span><span style="color:var(--rg)">■ พลังงานเบรกคืนกลับ</span><span id="dir"></span></div>
+<svg viewBox="0 0 600 80" style="max-height:90px"><polyline id="wu" fill="none" stroke="#ff6b6b"/><polyline id="wv" fill="none" stroke="#d59b00"/><polyline id="ww" fill="none" stroke="#35b8ff"/></svg>
+<div id="freq" style="color:var(--mu);font-size:.85rem"></div>
+</section>
+
+<section><h2>อุปกรณ์ 3D แบบ CAD (ลากเพื่อหมุนมุมมอง)</h2>
+<div class="row" style="margin-bottom:8px"><button data-m="bat">แบตเตอรี่</button><button data-m="inv">อินเวอร์เตอร์</button><button data-m="mot" class="on">มอเตอร์</button><button data-m="gear">เฟืองทด</button></div><div class="row" style="margin-bottom:8px"><button data-v="-35,28">Isometric</button><button data-v="0,0">Front</button><button data-v="90,0">Side</button><button data-v="0,90">Top</button><label><input type="checkbox" id="wire"> Wireframe</label><label><input type="checkbox" id="tags" checked> ชื่อชิ้นส่วน</label></div>
+<label>แยกชิ้นส่วน (Exploded View)<input type="range" id="exp" max="100" value="0"></label>
+<canvas id="m3d" width="720" height="460" style="width:100%;touch-action:pan-y;cursor:grab" aria-label="มอเตอร์ไฟฟ้า 3 มิติ"></canvas>
+<div id="leg" style="font-size:.85rem"></div>
+</section>
+
+<section><h2>แผงควบคุม</h2>
+<div class="row">
+<button id="start">START SYSTEM</button><button id="stop">STOP SYSTEM</button><button id="acc">ACCELERATE +10%</button><button id="brk">BRAKE +20%</button><button id="reset">RESET SIMULATION</button><button id="low">ทดสอบแบตใกล้หมด</button>
+</div>
+<label>คันเร่ง <b id="tv"></b><input type="range" id="thr" max="100" value="0"></label>
+<label>แรงเบรก <b id="bv"></b><input type="range" id="br" max="100" value="0"></label>
+<label><input type="checkbox" id="fast" checked> เร่งเวลาด้านพลังงานและความร้อน ×20 (ให้เห็น SOC เปลี่ยน)</label>
+</section>
+
+<section><h2>ค่าการทำงานแบบ Real-time</h2><div class="grid" id="dash"></div>
+<h2 style="margin-top:12px">การสูญเสียและพลังงานสะสม</h2><div class="grid" id="loss"></div></section>
+
+<section><h2>ตำแหน่งอุปกรณ์ในรถ (ด้านข้าง หน้ารถอยู่ขวา)</h2>
+<svg viewBox="0 0 600 230">
+<path d="M30 165V120L110 108L190 55H370L460 108L560 125Q580 135 575 165Z" fill="#e1edfb" stroke="var(--ac)"/>
+<path d="M135 105L198 67H280V105ZM292 67H362L430 105H292Z" fill="#a9cdf2"/>
+<g class="dev" data-d="bat" tabindex="0"><rect class="box" x="180" y="145" width="220" height="28"/><text x="290" y="164">Battery Pack</text></g>
+<g class="dev" data-d="inv" tabindex="0"><rect class="box" x="435" y="112" width="80" height="22"/><text x="475" y="128">Inverter</text></g>
+<g class="dev" data-d="mot" tabindex="0"><rect class="box" x="435" y="136" width="55" height="28"/><text x="462" y="155">Motor</text></g>
+<g class="dev" data-d="gear" tabindex="0"><rect class="box" x="492" y="136" width="48" height="28"/><text x="516" y="155">Gear</text></g>
+<path class="dev" data-d="shaft" d="M516 164L480 182" stroke="#40587c" stroke-width="7"/>
+<g class="dev" data-d="whl"><circle class="box" cx="120" cy="175" r="35" stroke-width="9"/><path id="c1" d="M120 145V205M90 175H150" stroke="#40587c"/><circle class="box" cx="475" cy="182" r="28" stroke-width="9"/><path id="c2" d="M475 158V206M451 182H499" stroke="#40587c"/></g>
+<text x="516" y="185">เพลาขับ</text>
+<path id="road" d="M0 215H600" stroke="var(--mu)" stroke-width="3" stroke-dasharray="30 20"/>
+</svg>
+<button data-d="ped">เรียนรู้เรื่องคันเร่งไฟฟ้า</button></section>
+
+<dialog id="dlg"><div id="info"></div><button type="button" id="close" style="margin-top:12px;width:100%">ปิดหน้าต่าง</button></dialog>
+
+<script>
+const $=id=>document.getElementById(id), clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+
+/* ===== ค่าคงที่ของรถ ===== */
+const C={kWh:40,R:0.08,mass:1500,rw:0.31,G:9,Tmax:250,Pmax:100000,etaM:0.92,etaI:0.96,etaG:0.97,aux:500};
+let s;
+function reset(){s={on:false,v:0,soc:80,temp:30,thr:0,br:0,used:0,back:0};$('thr').value=$('br').value=0;$('warn').textContent=''}
+
+/* ===== Simulation Engine ===== */
+let o={},ang=0,ph=0,dash=0;
+function step(dt){
+  const ocv=320+0.8*s.soc, w=s.v/C.rw*C.G;            // ความเร็วเชิงมุมมอเตอร์ rad/s
+  const warn=[];
+  if(s.on&&s.soc<=0){s.on=false}
+  if(s.soc<=0)warn.push('แบตเตอรี่หมด ระบบตัดการทำงาน กด RESET');
+  else if(s.soc<15)warn.push('SOC ต่ำ จำกัดกำลังเหลือ 40%');
+  const derate=(s.soc<15?0.4:1)*clamp((140-s.temp)/30,0,1);
+  if(s.temp>110)warn.push('มอเตอร์ร้อนเกิน ระบบลดกำลัง');
+  if(s.thr&&!s.on)warn.push('กรุณากด START SYSTEM ก่อน');
+  if(s.thr&&s.br)warn.push('เหยียบคันเร่งและเบรกพร้อมกัน ระบบให้เบรกมีสิทธิ์ก่อน');
+
+  let T=0, fb=s.br/100*7000;                           // แรงเบรกรวมที่ต้องการ (N)
+  if(s.on&&!s.br&&w<1256) T=s.thr/100*derate*Math.min(C.Tmax,C.Pmax/Math.max(w,1));
+  if(s.on&&s.br){
+    if(s.soc>=99.5)warn.push('แบตเตอรี่เต็ม ใช้เบรกแรงเสียดทานแทน');
+    else T=-Math.min(fb*C.rw*C.etaG/C.G,150,50000/Math.max(w,1))*clamp((s.v*3.6-5)/10,0,1)*derate;
+  }
+  const Fm=T>=0?T*C.G*C.etaG/C.rw : T*C.G/C.etaG/C.rw;   // แรงที่ล้อจากมอเตอร์
+  const friction=Math.max(0,fb+Math.min(Fm,0));          // เบรกกลเสริมส่วนที่เหลือ
+  const resist=s.v>0?0.012*C.mass*9.81+0.5*1.2*0.65*s.v*s.v:0;
+  s.v=Math.max(0,s.v+(Fm-friction-resist)/C.mass*dt);
+
+  const Pm=T*w;                                          // P = Tω
+  const lossM=Math.abs(Pm)*(1-C.etaM)+T*T*0.02;          // รวมการสูญเสียทองแดง
+  const Pac=Pm+(s.on?lossM:0);
+  const lossI=Math.abs(Pac)*(1-C.etaI);
+  const P=s.on?Pac+lossI+C.aux:0;                        // กำลังด้าน DC
+  const I=(ocv-Math.sqrt(ocv*ocv-4*C.R*P))/(2*C.R), V=ocv-I*C.R; // P = VI
+
+  const k=$('fast').checked?20:1, h=dt*k/3600;
+  s.soc=clamp(s.soc-ocv*I*(I<0?0.95:1)*h/(C.kWh*10),0,100);
+  if(I>0)s.used+=V*I*h/1000; else s.back-=V*I*h*0.95/1000;
+  s.temp+=((s.on?lossM:0)-90*(s.temp-30))*dt*k/25000;
+
+  o={V,I,T,Pm,P,w,rpm:w*30/Math.PI,friction,lossB:I*I*C.R,lossM:s.on?lossM:0,lossI,lossG:Math.abs(Pm)*(1-C.etaG)};
+  $('warn').textContent=warn.join(' | ');
+}
+
+/* ===== กราฟิกและ Dashboard ===== */
+const wires=[...document.querySelectorAll('.wire')];
+function gear(cx,cy,r,n){let d='';for(let i=0;i<n*4;i++){const a=i/(n*4)*2*Math.PI,q=i%4<2?r+5:r-4;d+=(i?'L':'M')+(cx+q*Math.cos(a))+' '+(cy+q*Math.sin(a))}return d+'Z'}
+$('g1').setAttribute('d',gear(575,115,18,10));$('g2').setAttribute('d',gear(629,115,36,20));
+let coil='';for(let i=0;i<6;i++){const a=i*Math.PI/3-Math.PI/2,x=420+56*Math.cos(a),y=115+56*Math.sin(a);coil+=`<circle cx="${x}" cy="${y}" r="10" fill="${['#ff6b6b','#d59b00','#35b8ff'][i%3]}"/><text x="${x}" y="${y+4}" style="fill:#000">${'UVW'[i%3]}</text>`}
+$('coils').innerHTML=coil;
+const rot=(id,a,x,y)=>$(id).setAttribute('transform',`rotate(${a} ${x} ${y})`);
+const cells=(id,list)=>$(id).innerHTML=list.map(([n,v])=>`<div class="g">${n}<b>${v}</b></div>`).join('');
+
+function draw(dt){
+  ang+=o.rpm*6/40*dt;                                    // ภาพหมุนช้าลง 40 เท่า อัตราส่วนคงเดิม
+  rot('rotor',ang,420,115);rot('g1',ang,575,115);rot('g2',-ang/2+9,629,115);
+  rot('wheel',ang/9,900,115);rot('c1',ang/9,120,175);rot('c2',ang/9,475,182);
+  $('stripe').style.strokeDashoffset=-ang/9;$('road').style.strokeDashoffset=(ang/3)%50;
+  const regen=o.P<-100, active=s.on&&Math.abs(o.P)>100;
+  dash+=dt*(active?20+Math.abs(o.P)/600:0)*(regen?1:-1);
+  wires.forEach((p,i)=>{
+    const mech=i>3, live=mech?Math.abs(o.T)>1&&o.w>0||o.T>1:active&&(i==0||Math.abs(o.T)>1);
+    p.style.stroke=`var(--${regen&&o.T<0?'rg':i==0?'dc':mech?'me':'ac'})`;
+    p.style.opacity=live?1:.2;p.style.strokeDashoffset=live?dash:0;
+  });
+  // คลื่นไฟ 3 เฟส (ความถี่แสดงผลถูกลดลง) ความสูงแปรตามแรงบิด
+  const fe=o.rpm*4/60; ph+=dt*Math.min(fe,300)/30;
+  const amp=s.on?Math.abs(o.T)/C.Tmax*34:0;
+  ['wu','wv','ww'].forEach((id,j)=>{let p='';for(let x=0;x<=600;x+=8)p+=x+','+(40-amp*Math.sin(x/30-ph*6-j*2*Math.PI/3))+' ';$(id).setAttribute('points',p)});
+  $('freq').textContent=`รูปคลื่นกระแส U V W ต่างเฟสกัน 120°  ความถี่จริง ${fe.toFixed(0)} Hz (มอเตอร์ 4 คู่ขั้ว)`;
+  const h=126*s.soc/100;$('socbar').setAttribute('y',178-h);$('socbar').setAttribute('height',h);
+  $('soctxt').textContent=s.soc.toFixed(1)+'%';
+  $('led').setAttribute('fill',!s.on?'#555':o.T<-1?'#d59b00':'#3ee089');
+  $('tv').textContent=s.thr+'%';$('bv').textContent=s.br+'%';
+  $('dir').textContent=s.v>0.1?'รถเคลื่อนที่ไปข้างหน้า ➡':'รถหยุดนิ่ง';
+  ['m1','m2','m3'].forEach((id,i)=>$(id).classList.toggle('on',i==(!s.on?2:s.br?1:0)));
+}
+function panel(){
+  const f=(x,d=1)=>(Math.abs(x)<0.05?0:x).toFixed(d), kw=x=>f(x/1000,2)+' kW';
+  cells('dash',[['แรงดันแบตเตอรี่',f(o.V)+' V'],['กระแส (ลบ = ชาร์จ)',f(o.I)+' A'],['SOC',f(s.soc)+' %'],['พลังงานคงเหลือ',f(s.soc*C.kWh/100,2)+' kWh'],
+  ['ความเร็วมอเตอร์',f(o.rpm,0)+' RPM'],['แรงบิดมอเตอร์',f(o.T)+' Nm'],['กำลังกลมอเตอร์',kw(o.Pm)],['ความเร็วรถ',f(s.v*3.6)+' km/h'],
+  ['คันเร่ง',s.thr+' %'],['อินเวอร์เตอร์',!s.on?'ปิด':o.T<-1?'เรียงกระแส AC→DC':o.T>1?'จ่าย AC 3 เฟส':'พร้อมทำงาน'],['อุณหภูมิมอเตอร์',f(s.temp)+' °C'],['แรงบิดที่ล้อ',f(o.T*C.G*(o.T<0?1/C.etaG:C.etaG),0)+' Nm']]);
+  cells('loss',[['ในแบตเตอรี่ (I²R)',kw(o.lossB)],['ในอินเวอร์เตอร์',kw(o.lossI)],['ในมอเตอร์',kw(o.lossM)],['ในเฟืองทด',kw(o.lossG)],['แรงเบรกกล',f(o.friction,0)+' N'],['พลังงานที่ใช้',f(s.used,3)+' kWh'],['พลังงานที่ได้คืน',f(s.back,3)+' kWh']]);
+}
+
+/* ===== มอเตอร์ 3D (ฉายภาพบน Canvas ไม่พึ่งไลบรารี) ===== */
+const faces=[],RAD=Math.PI/180;let off=0;
+// ชิ้นทรงกระบอกกลวง: รัศมี r0-r1, มุม a0-a1, ความลึก z0-z1
+function solid(r0,r1,a0,a1,z0,z1,col,spin,phase){
+  const n=Math.ceil((a1-a0)/20),m=Math.ceil((z1-z0)/0.7),P=(r,a,z)=>[r*Math.cos(a*RAD),r*Math.sin(a*RAD),z];
+  const add=(e,...v)=>faces.push({v,e,col,spin,phase,o:[0,0,off-.6]}),part=a1-a0<360;
+  for(let i=0;i<n;i++){
+    const a=a0+(a1-a0)*i/n,b=a0+(a1-a0)*(i+1)/n;
+    for(let j=0;j<m;j++){const c=z0+(z1-z0)*j/m,d=z0+(z1-z0)*(j+1)/m;
+      const e=[j==0,part&&i==n-1,j==m-1,part&&i==0];
+      add(e,P(r1,a,c),P(r1,b,c),P(r1,b,d),P(r1,a,d));
+      if(r0>0.2)add(e,P(r0,a,c),P(r0,b,c),P(r0,b,d),P(r0,a,d));}
+    [z0,z1].forEach(z=>add([part&&i==0,1,part&&i==n-1,1],P(r0,a,z),P(r1,a,z),P(r1,b,z),P(r0,b,z)));
+  }
+  if(a1-a0<360)[a0,a1].forEach(a=>add([1,1,1,1],P(r0,a,z0),P(r1,a,z0),P(r1,a,z1),P(r0,a,z1)));
+}
+off=-2.2;
+solid(1.05,1.22,140,400,-1,1,[158,172,195]);                       // สเตเตอร์ (ตัดด้านบน)
+off=-.5;
+for(let i=0;i<6;i++)solid(.72,1.03,i*60-15,i*60+15,-1.12,1.12,[[224,72,77],[222,165,0],[27,134,224]][i%3],false,i%3);
+off=1.8;
+for(let i=0;i<8;i++)solid(.18,.64,i*45,i*45+43,-.95,.95,i%2?[50,105,215]:[215,60,65],true);
+off=3.4;
+solid(0,.17,0,360,-1.9,1.9,[30,165,95],true);
+solid(.17,.25,-8,8,1,1.75,[25,50,80],true);                        // ลิ่มเพลา ช่วยให้เห็นการหมุน
+
+/* ----- แบตเตอรี่ อินเวอร์เตอร์ เฟืองทด ----- */
+const take=()=>faces.splice(0),ORG=[224,110,20],GRY=[158,172,195],UVW=[[224,72,77],[222,165,0],[27,134,224]];
+// ระนาบแบ่งเป็นแผ่นย่อย เพื่อให้เรียงลำดับความลึกได้ถูกต้อง
+function plane(p,u,v,col,o,x){
+  const n=Math.ceil(Math.hypot(...u)/.4),m=Math.ceil(Math.hypot(...v)/.4),P=(i,j)=>p.map((c,k)=>c+u[k]*i/n+v[k]*j/m);
+  for(let i=0;i<n;i++)for(let j=0;j<m;j++)faces.push({v:[P(i,j),P(i+1,j),P(i+1,j+1),P(i,j+1)],e:[j==0,i==n-1,j==m-1,i==0],col,o,...x});
+}
+function box(x,y,z,w,h,d,col,o=[0,0,0],ex){
+  [z,z+d].forEach(q=>plane([x,y,q],[w,0,0],[0,h,0],col,o,ex));
+  [y,y+h].forEach(q=>plane([x,q,z],[w,0,0],[0,0,d],col,o,ex));
+  [x,x+w].forEach(q=>plane([q,y,z],[0,h,0],[0,0,d],col,o,ex));
+}
+// เฟือง: t = ความลึกฟัน (0 = เพลากลม), spin = อัตราความเร็วเทียบมอเตอร์
+function cog(px,py,r,n,t,z0,z1,a0,spin,col,oz){
+  const P=(i,z,q)=>{const a=a0*RAD+i/(n*4)*2*Math.PI,R=q??r+(i%4<2||i%(n*4)==0&&!t?t:-t);return [px+R*Math.cos(a),py+R*Math.sin(a),z]};
+  const base={col,px,py,spin,o:[0,0,oz]};
+  for(let i=0;i<n*4;i++){
+    const j=(i+1)%(n*4);
+    faces.push({...base,v:[P(i,z0),P(j,z0),P(j,z1),P(i,z1)],e:[1,t>0,1,t>0]});
+    [z0,z1].forEach(z=>faces.push({...base,v:[P(i,z,.1),P(i,z),P(j,z),P(j,z,.1)],e:[0,1,0,1]}));
+  }
+}
+const M={mot:{f:take(),k:1,leg:'สเตเตอร์ตัดด้านบน ขดลวด U (แดง) V (เหลือง) W (น้ำเงิน) โรเตอร์ 8 ขั้ว และเพลา (เขียว)',
+  tags:[['สเตเตอร์ (Stator)',[0,-1.2,-.4],[0,0,-2.8],20,430],['ขดลวด 3 เฟส',[-.45,.8,1.12],[0,0,-1.1],20,35],['โรเตอร์ (Rotor)',[.4,0,.95],[0,0,1.2],530,60],['เพลา (Shaft)',[0,0,1.85],[0,0,2.8],560,420]]}};
+
+box(-1.9,-.6,-1.2,3.8,.15,2.4,GRY,[0,-.7,0]);
+for(let i=0;i<4;i++)for(let j=0;j<3;j++)box(-1.75+i*.9,-.4,-1.05+j*.73,.75,.5,.62,[40,170,100],[0,0,0],{socc:1});
+for(let i=0;i<4;i++)box(-1.45+i*.9,.12,-1,.15,.08,2,ORG,[0,.6,0]);
+box(-1.9,.3,-1.2,3.8,.12,2.4,[150,180,220],[0,1.6,0]);
+M.bat={f:take(),k:.9,leg:'โมดูลเซลล์ 12 ชุด (สีเปลี่ยนตาม SOC) บัสบาร์ (ส้ม) ถาดล่างและฝาครอบ ใช้ Exploded View เปิดดูภายใน',
+  tags:[['ฝาครอบ',[-1.5,.42,0],[0,1.6,0],20,35],['บัสบาร์',[.4,.2,1],[0,.6,0],560,60],['โมดูลเซลล์',[1.3,-.2,1.05],[0,0,0],560,420],['ถาดแบตเตอรี่',[-1.6,-.55,1.2],[0,-.7,0],20,430]]};
+
+box(-1.6,-.7,-1,3.2,.15,2,GRY,[0,-.6,0]);
+box(-1.45,-.45,-.85,2.9,.08,1.7,[35,130,90]);
+for(let i=0;i<3;i++){
+  [-.55,.1].forEach(z=>box(-1.2+i*.65,-.3,z,.45,.2,.45,[60,70,90],[0,.6,0],{phase:i}));
+  box(-1.15+i*.65,-.35,1,.3,.3,.35,UVW[i],[0,0,.8],{phase:i});
+}
+[-.6,.2].forEach(z=>{box(.85,-.3,z,.45,.6,.45,[70,110,190],[0,1,0]);box(-1.95,-.35,z+.1,.35,.25,.25,ORG,[-.6,0,0])});
+box(-1.6,.55,-1,3.2,.12,2,[150,180,220],[0,1.8,0]);
+M.inv={f:take(),k:.95,leg:'สวิตช์กำลัง 6 ตัว (สว่างตามเฟส) คาปาซิเตอร์ DC-link (น้ำเงิน) ขั้ว DC (ส้ม) และขั้ว U V W ใช้ Exploded View เปิดดูภายใน',
+  tags:[['IGBT / SiC 6 ตัว',[-.95,-.1,.55],[0,.6,0],20,35],['คาปาซิเตอร์',[1.1,.3,-.4],[0,1,0],540,40],['ขั้ว U V W',[-.35,-.2,1.35],[0,0,.8],330,440],['ขั้ว DC',[-1.8,-.1,.45],[-.6,0,0],20,430]]};
+
+cog(-.9,.65,.4,10,.07,-.4,0,-9,1,ORG,-.6);
+cog(.7,.65,1.2,30,.07,-.4,0,4.5,-1/3,GRY,0);
+cog(.7,.65,.4,10,.07,.25,.65,-99,-1/3,[70,110,190],.6);
+cog(.7,-.95,1.2,30,.07,.25,.65,10.5,1/9,[140,155,180],1.4);
+cog(-.9,.65,.16,8,0,-1.2,.1,0,1,[30,165,95],-1.2);
+cog(.7,-.95,.18,8,0,0,1.5,0,1/9,[30,165,95],2);
+M.gear={f:take(),k:.68,leg:'ทดสองขั้น 10:30 และ 10:30 รวม 9:1 เพลามอเตอร์ (เฟืองส้ม) หมุน 9 รอบ เพลาขับหมุน 1 รอบ',
+  tags:[['เฟืองขับ 10 ฟัน',[-1.3,.65,0],[0,0,-.6],20,35],['เฟืองตาม 30 ฟัน',[1.6,1.4,0],[0,0,0],530,40],['เฟืองขั้นที่ 2',[1.6,-1.6,.65],[0,0,1.4],540,420],['เพลาขับ',[.7,-.95,1.5],[0,0,2],300,445]]};
+
+let cur='mot';
+document.querySelectorAll('[data-m]').forEach(el=>el.onclick=()=>{cur=el.dataset.m;$('leg').textContent=M[cur].leg;document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',b==el))});
+$('leg').textContent=M.mot.leg;
+
+const cv=$('m3d'),cx=cv.getContext('2d');let yaw=-35,pitch=28,drag=null;
+cv.onpointerdown=e=>{drag=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)};
+cv.onpointerup=cv.onpointercancel=()=>drag=null;
+cv.onpointermove=e=>{if(!drag)return;yaw=clamp(yaw+(e.clientX-drag[0])*.5,-90,90);pitch=clamp(pitch+(e.clientY-drag[1])*.4,-60,90);drag=[e.clientX,e.clientY]};
+document.querySelectorAll('[data-v]').forEach(el=>el.onclick=()=>[yaw,pitch]=el.dataset.v.split(',').map(Number));
+function draw3d(){
+  const cy=Math.cos(yaw*RAD),sy=Math.sin(yaw*RAD),cp=Math.cos(pitch*RAD),sp=Math.sin(pitch*RAD);
+  const level=s.on?Math.min(1,Math.abs(o.T)/120):0;
+  const ex=$('exp').value/100,zoom=140*M[cur].k*(1-.4*ex),wire=$('wire').checked;
+  const view=(x,y,z)=>{const X=x*cy+z*sy,Z=z*cy-x*sy;return [X,y*cp-Z*sp,y*sp+Z*cp]};   // Z มาก = ใกล้ผู้ชม
+  const screen=([x,y,z])=>{const k=zoom*14/(14-z);return [360+x*k,230-y*k]};
+  const socCol=s.soc>40?[40,170,100]:s.soc>15?[222,165,0]:[220,65,65];
+  const list=M[cur].f.map(f=>{
+    const q=(f.spin||0)*ang*RAD,cr=Math.cos(q),sr=Math.sin(q),px=f.px||0,py=f.py||0;
+    const v=f.v.map(([x,y,z])=>{
+      if(f.spin)[x,y]=[px+(x-px)*cr-(y-py)*sr,py+(x-px)*sr+(y-py)*cr];
+      return view(x+f.o[0]*ex,y+f.o[1]*ex,z+f.o[2]*ex);
+    });
+    const a=v[0],u=v[1].map((q,i)=>q-a[i]),w=v[3].map((q,i)=>q-a[i]);
+    const nx=u[1]*w[2]-u[2]*w[1],ny=u[2]*w[0]-u[0]*w[2],nz=u[0]*w[1]-u[1]*w[0];
+    let light=.72+.34*Math.abs(nz)/(Math.hypot(nx,ny,nz)||1);
+    if(f.phase!==undefined)light*=1+level*(Math.abs(Math.sin(ph*6+f.phase*2*Math.PI/3))*.6-.25);
+    return {v,e:f.e,z:v.reduce((t,q)=>t+q[2],0)/4,c:`rgb(${(f.socc?socCol:f.col).map(c=>Math.min(255,c*light)|0)})`};
+  }).sort((a,b)=>a.z-b.z);
+  cx.clearRect(0,0,720,460);cx.lineWidth=1.3;cx.lineJoin='round';
+  list.forEach(f=>{
+    const q=f.v.map(screen);
+    if(!wire){cx.beginPath();q.forEach(p=>cx.lineTo(...p));cx.closePath();cx.fillStyle=cx.strokeStyle=f.c;cx.fill();cx.stroke()}
+    cx.beginPath();
+    q.forEach((p,i)=>{if(f.e[i]){cx.moveTo(...p);cx.lineTo(...q[(i+1)%4])}});
+    cx.strokeStyle=wire?f.c:'#1d2b45';cx.stroke();
+  });
+  cx.font='18px sans-serif';
+  if($('tags').checked)M[cur].tags.forEach(([t,a,o,tx,ty])=>{
+    cx.strokeStyle=cx.fillStyle='#10233f';
+    cx.beginPath();cx.moveTo(...screen(view(...a.map((c,i)=>c+o[i]*ex))));cx.lineTo(tx+40,ty<230?ty+8:ty-20);cx.stroke();cx.fillText(t,tx,ty);
+  });
+  // แกนอ้างอิง X Y Z
+  [['X',[1,0,0],'#d33'],['Y',[0,1,0],'#090'],['Z',[0,0,1],'#06c']].forEach(([n,d,c])=>{
+    const [x,y]=view(...d);cx.strokeStyle=cx.fillStyle=c;cx.beginPath();cx.moveTo(670,230);cx.lineTo(670+x*35,230-y*35);cx.stroke();cx.fillText(n,666+x*46,236-y*46);
+  });
+}
+
+/* ===== การควบคุม ===== */
+function ctl(t,b){s.thr=clamp(t,0,100);s.br=clamp(b,0,100);$('thr').value=s.thr;$('br').value=s.br}
+function start(){if(s.soc>0)s.on=true}
+function stop(){s.on=false;ctl(0,s.br)}
+$('start').onclick=start;$('stop').onclick=$('m3').onclick=stop;
+$('thr').oninput=e=>ctl(+e.target.value,0);
+$('br').oninput=e=>ctl(+e.target.value?0:s.thr,+e.target.value);
+$('acc').onclick=()=>ctl(s.thr+10,0);
+$('brk').onclick=()=>ctl(0,s.br+20);
+$('m1').onclick=()=>{start();ctl(s.thr||40,0)};
+$('m2').onclick=()=>{start();if(s.v<8)s.v=60/3.6;ctl(0,30)};  // สาธิตเริ่มที่ 60 km/h ถ้ารถหยุดอยู่
+$('reset').onclick=reset;
+$('low').onclick=()=>{s.soc=1};
+
+/* ===== Learning Mode: ชื่อ, หน้าที่, หลักการ, การไหล, ความสัมพันธ์, ตัวอย่าง ===== */
+const D={
+bat:['ชุดแบตเตอรี่แรงดันสูง (Battery Pack)','เก็บและจ่ายพลังงานไฟฟ้า','เซลล์ลิเธียมไอออนต่ออนุกรมและขนาน เปลี่ยนพลังงานเคมีเป็นไฟฟ้า DC','จ่าย DC ไปอินเวอร์เตอร์ และรับกลับตอนเบรก','BMS คอยดูแรงดัน กระแส อุณหภูมิ และจำกัดกำลัง','แบตเตอรี่ใต้พื้นรถ ขนาดประมาณ 40–100 kWh'],
+inv:['อินเวอร์เตอร์ (Inverter)','แปลง DC เป็น AC 3 เฟส U V W','สวิตช์กำลัง IGBT หรือ SiC เปิดปิดแบบ PWM ควบคุมความถี่ (ความเร็ว) และกระแส (แรงบิด)','แบตเตอรี่ → มอเตอร์ และย้อนกลับตอนเบรก','รับคำสั่งคันเร่งและตำแหน่งโรเตอร์','หน่วยควบคุมกำลัง (PCU) ใกล้มอเตอร์'],
+mot:['มอเตอร์ไร้แปรงถ่าน (Brushless Motor)','เปลี่ยนไฟฟ้าเป็นกำลังกล','ขดลวด 3 เฟสในสเตเตอร์สร้างสนามแม่เหล็กหมุน ดึงโรเตอร์แม่เหล็กถาวรให้หมุนตาม เมื่อเบรกจะเป็นเครื่องกำเนิดไฟฟ้า','AC → กำลังกล (ย้อนกลับได้)','อินเวอร์เตอร์ป้อนไฟ เพลาส่งกำลังเข้าเฟืองทด','มอเตอร์ PMSM ในรถยนต์ไฟฟ้า'],
+gear:['ชุดเฟืองทด (Reduction Gear)','ลดรอบ เพิ่มแรงบิด','เฟืองเล็กขับเฟืองใหญ่: รอบล้อ = รอบมอเตอร์ ÷ 9 และแรงบิด × 9 (หักการสูญเสีย)','มอเตอร์ → เพลาขับ','ทำงานร่วมกับเฟืองท้าย (Differential)','รถ EV ส่วนใหญ่ใช้อัตราทดเดียว'],
+shaft:['เพลาขับ (Drive Shaft)','ส่งแรงบิดจากชุดเฟืองไปยังล้อ','เพลาพร้อมข้อต่ออ่อน CV รองรับการยุบตัวของช่วงล่าง','เฟืองทด → ล้อ (ย้อนกลับตอนเบรก)','เชื่อมเฟืองท้ายกับดุมล้อ','เพลาขับซ้ายขวาของรถขับหน้า'],
+whl:['ล้อรถ (Wheels)','เปลี่ยนแรงบิดเป็นแรงขับเคลื่อนรถ','แรงขับ = แรงบิดที่ล้อ ÷ รัศมีล้อ','เพลาขับ → ถนน และหมุนมอเตอร์กลับตอนเบรก','เบรกแรงเสียดทานช่วยเมื่อ Regen ไม่พอ','ล้อขับหน้า ขับหลัง หรือขับสี่ล้อ'],
+ped:['คันเร่งไฟฟ้า (Accelerator Pedal)','บอกความต้องการแรงบิดของผู้ขับ','เซนเซอร์ตำแหน่งคู่ (APPS) ส่งสัญญาณ 0–100%','เป็นสัญญาณควบคุม ไม่ใช่ทางไหลของกำลัง','VCU อ่านค่าแล้วสั่งอินเวอร์เตอร์','การขับแบบ One-pedal ใช้การถอนคันเร่งเพื่อ Regen']};
+document.querySelectorAll('[data-d]').forEach(el=>{
+  const open=()=>{const d=D[el.dataset.d];$('info').innerHTML=`<h3>${d[0]}</h3><dl>${['หน้าที่','หลักการทำงาน','การไหลของพลังงาน','ความสัมพันธ์กับอุปกรณ์อื่น','ตัวอย่างในรถจริง'].map((t,i)=>`<dt>${t}</dt><dd>${d[i+1]}</dd>`).join('')}</dl>`;$('dlg').showModal()};
+  el.onclick=open;el.onkeydown=e=>{if(e.key==='Enter')open()};
+});
+
+$('close').onclick=()=>$('dlg').close();
+$('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()};   // แตะพื้นหลังเพื่อปิด
+
+/* ===== Main loop ===== */
+reset();
+let last=performance.now(),tick=0;
+(function loop(now){
+  const dt=clamp((now-last)/1000||0,0,0.05);last=now||last;
+  step(dt);draw(dt);draw3d();
+  if((tick++%6)==0)panel();
+  requestAnimationFrame(loop);
+})(last);
+</script>
+</body>
+</html>
